@@ -1,0 +1,8 @@
+Place your own Epic Pinball files in this directory.
+
+The port reads PINBALL.EXE, EP1.EXE..EP13.EXE, EP1.DAT..EP13.DAT,
+ID1.DAT..ID13.DAT, SFX0.PIN..SFX13.PIN and SONG0.PSM..SONG13.PSM.
+It never executes or modifies them. Do not commit or redistribute them.
+
+The currently targeted DOS edition is identified by the SHA-256 hashes in
+README.md. Other editions are rejected until their formats are verified.

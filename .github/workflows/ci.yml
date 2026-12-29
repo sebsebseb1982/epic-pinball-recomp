@@ -1,0 +1,134 @@
+name: CI
+
+# No commercial game data is available here. Real-data tests must skip cleanly.
+# release.yml calls this workflow with the version to publish.
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      version:
+        description: Version of the deliverables, without the leading "v"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  INPUT_VERSION: ${{ inputs.version }}
+
+jobs:
+  python-tools:
+    name: Python and repository checks
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r tools/requirements-analysis.txt -r tools/requirements-art.txt
+      - run: python tools/check_python_deps.py --requirements tools/requirements-analysis.txt --requirements tools/requirements-art.txt
+      - run: python -m unittest discover -s tests -p "test_*.py" -v
+
+  desktop:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows-x64
+            os: windows-2022
+            cmake_args: -G "Visual Studio 17 2022" -A x64 -DCMAKE_DISABLE_FIND_PACKAGE_SDL2=TRUE -DEPIC_FETCH_SDL=ON
+            bin: build/Release
+            exe: .exe
+          - name: linux-x64
+            os: ubuntu-22.04
+            cmake_args: -G Ninja -DEPIC_FETCH_SDL=OFF
+            bin: build
+            exe: ""
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Set version
+        run: echo "VERSION=${INPUT_VERSION:-dev-${GITHUB_SHA::7}}" >> "$GITHUB_ENV"
+      - name: Install SDL2 and build tools (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y cmake ninja-build g++ libsdl2-dev
+      - name: Configure
+        run: cmake -S . -B build ${{ matrix.cmake_args }} -DCMAKE_BUILD_TYPE=Release -DEPIC_VERSION="$VERSION"
+      - name: Build
+        run: cmake --build build --config Release --parallel
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Package
+        env:
+          BIN: ${{ matrix.bin }}
+          EXE: ${{ matrix.exe }}
+        run: |
+          pkg="epic-pinball-${VERSION}-${{ matrix.name }}"
+          mkdir -p "dist/$pkg/data" "dist/$pkg/licenses"
+          cp "$BIN/epic-pinball$EXE" "$BIN/epic-data$EXE" "dist/$pkg/"
+          cp README.md LICENSE THIRD_PARTY_NOTICES.md "dist/$pkg/"
+          cp licenses/SDL2.txt \
+            licenses/LIBOPENMPT-LICENSE.txt \
+            licenses/MPT-BSD-3-CLAUSE.txt \
+            licenses/MPT-BSL-1.0.txt \
+            licenses/TINYFFT-LICENSE.txt \
+            licenses/DIGIBOOSTER-ECHO-LICENSE.txt \
+            licenses/LIBOPENMPT-ATTRIBUTIONS.md \
+            "dist/$pkg/licenses/"
+          cp data/PUT_GAME_DATA_HERE.txt "dist/$pkg/data/"
+          "dist/$pkg/epic-pinball$EXE" --version | grep -F "$VERSION"
+          cd dist
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            7z a -tzip "$pkg.zip" "$pkg" > /dev/null
+          else
+            tar czf "$pkg.tar.gz" "$pkg"
+          fi
+          rm -rf "$pkg"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-${{ matrix.name }}
+          path: dist/*
+          if-no-files-found: error
+
+  portmaster-aarch64:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Set version
+        run: echo "VERSION=${INPUT_VERSION:-dev-${GITHUB_SHA::7}}" >> "$GITHUB_ENV"
+      - run: python -m pip install -r tools/requirements-portmaster.txt
+      - name: Cross-build
+        run: python tools/portmaster/build.py --version "$VERSION"
+      - name: Inspect ELF files
+        run: |
+          python tools/portmaster/inspect_elf.py build-portmaster/epic-pinball --require-sdl --require-stripped --output dist/epic-pinball-elf.json
+          python tools/portmaster/inspect_elf.py build-portmaster/epic-data --require-stripped --output dist/epic-data-elf.json
+      - name: Package
+        run: |
+          python tools/portmaster/package.py --allow-wip
+          mv dist/epic-pinball-wip.zip "dist/epic-pinball-${VERSION}-portmaster-aarch64.zip"
+          rm -f dist/epic-pinball-wip.zip.sha256
+      - name: Test
+        run: python tests/test_portmaster.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-portmaster-aarch64
+          path: dist/*
+          if-no-files-found: error

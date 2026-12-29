@@ -1,0 +1,10 @@
+{
+  "name": "m4b-music-showcase-10s",
+  "table": 1,
+  "frames": 600,
+  "ball": {"active": 1, "x": 169, "y": 31, "vx": 0, "vy": 500, "xf": 0, "yf": 0, "layer": 0},
+  "inputs": [0],
+  "on_drain": "continue",
+  "serve_on_empty": true,
+  "mode": "physics"
+}

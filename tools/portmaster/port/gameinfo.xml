@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gameList>
+  <game>
+    <path>./Epic Pinball.sh</path>
+    <name>Epic Pinball (experimental)</name>
+    <desc>Native engine reconstruction of the thirteen DOS tables; requires your own original game data. Experimental.</desc>
+    <genre>Pinball</genre>
+    <image>./epic-pinball/cover.png</image>
+  </game>
+</gameList>

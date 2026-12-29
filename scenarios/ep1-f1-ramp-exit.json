@@ -1,0 +1,11 @@
+{
+  "name": "m3a-synthetic-real-data-f1-invariant",
+  "table": 1,
+  "frames": 1,
+  "ball": {"active": 1, "x": 263, "y": 205, "vx": 10, "vy": 500, "xf": 0, "yf": 0, "layer": 1},
+  "inputs": [0],
+  "on_drain": "continue",
+  "serve_on_empty": false,
+  "mode": "physics",
+  "pokes": {"extra_gravity": 13}
+}

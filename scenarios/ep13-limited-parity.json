@@ -1,0 +1,17 @@
+{
+  "name": "m2e-ep13-limited-parity",
+  "table": 13,
+  "frames": 46,
+  "ball": {"active": 1, "x": 284, "y": 336, "vx": 0, "vy": 0, "xf": 0, "yf": 0, "layer": 0},
+  "inputs": [
+    4,4,4,4,4,4,4,4,4,4,
+    4,4,4,4,4,4,4,4,4,4,
+    4,4,4,4,4,4,4,4,4,4,
+    4,4,4,4,4,4,4,4,4,4,
+    4,4,4,0,0,0
+  ],
+  "on_drain": "continue",
+  "serve_on_empty": true,
+  "mode": "physics",
+  "pokes": {"rule_vars": {"0x377d": 2}}
+}

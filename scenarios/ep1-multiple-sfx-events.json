@@ -1,0 +1,10 @@
+{
+  "name": "m4a-multiple-diagnostic-sfx-events",
+  "table": 1,
+  "frames": 20,
+  "ball": {"active": 1, "x": 169, "y": 31, "vx": 0, "vy": 500, "xf": 0, "yf": 0, "layer": 0},
+  "inputs": [0],
+  "on_drain": "continue",
+  "serve_on_empty": false,
+  "mode": "physics"
+}

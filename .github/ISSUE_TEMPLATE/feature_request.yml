@@ -1,0 +1,22 @@
+name: Feature request
+description: Suggest a focused improvement or validation
+title: "[feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or missing capability
+      description: What are you trying to do, and why is the current port insufficient?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed direction
+      description: Describe a focused change and any original-game evidence for fidelity.
+  - type: textarea
+    id: validation
+    attributes:
+      label: Validation you can help with
+      description: Platform, hardware, scripted trace, comparison or documentation.

@@ -1,0 +1,19 @@
+{
+  "version": 4,
+  "name": "epic-pinball-wip.zip",
+  "items": ["Epic Pinball.sh", "epic-pinball"],
+  "items_opt": null,
+  "attr": {
+    "title": "Epic Pinball (experimental)",
+    "porter": "local-wip",
+    "desc": "Epic Pinball (DOS, 1993), rebuilt in C++20/SDL2 from a static analysis of the original programs. Original game data is required. Experimental: no console trial has been reported yet.",
+    "inst": "Copy your own supported Epic Pinball files to ports/epic-pinball/data. See README.md and log.txt. No original game files are included.",
+    "genres": ["arcade"],
+    "image": {},
+    "rtr": false,
+    "exp": true,
+    "runtime": null,
+    "reqs": [],
+    "arch": ["aarch64"]
+  }
+}

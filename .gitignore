@@ -1,0 +1,55 @@
+# Original commercial game files and anything derived from them
+data/*
+!data/PUT_GAME_DATA_HERE.txt
+original/
+extracted/
+analysis/
+scratch/
+research_notes/
+reports/
+
+# Local REA/Ghidra/JDK/Node installations and caches
+.tools/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Builds and packages
+build/
+build-*/
+cmake-build-*/
+out/
+dist/
+*.zip
+*.tar.gz
+*.exe
+*.dll
+*.so
+*.a
+*.lib
+*.obj
+*.o
+*.pdb
+*.ilk
+*.exp
+
+# Tests and local saves
+saves/
+conf/
+screenshots/
+settings.json
+highscores.json
+settings.json.bad*
+highscores.json.bad*
+settings.json.lock
+highscores.json.lock
+*.tmp-*
+*.log
+Testing/
+
+# Editors and OS files
+.vs/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

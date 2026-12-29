@@ -1,0 +1,25 @@
+{
+  "name": "ep1-plunger-then-flippers",
+  "description": "PHYSICS SANDBOX/WIP: 60 frames plunger, release, then left/right/both flippers; no rules.",
+  "table": 1,
+  "frames": 120,
+  "ball": {"active": 1, "x": 284, "y": 336, "vx": 0, "vy": 0, "xf": 0, "yf": 0, "layer": 0},
+  "inputs": [
+    4,4,4,4,4,4,4,4,4,4,
+    4,4,4,4,4,4,4,4,4,4,
+    4,4,4,4,4,4,4,4,4,4,
+    4,4,4,4,4,4,4,4,4,4,
+    4,4,4,4,4,4,4,4,4,4,
+    4,4,4,4,4,4,4,4,4,4,
+    0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,
+    1,1,1,1,1,1,1,1,1,1,
+    2,2,2,2,2,2,2,2,2,2,
+    3,3,3,3,3,3,3,3,3,3,
+    1,2,1,2,1,2,1,2,1,2
+  ],
+  "max_response_iterations": 10000,
+  "on_drain": "continue",
+  "serve_on_empty": true,
+  "mode": "physics"
+}

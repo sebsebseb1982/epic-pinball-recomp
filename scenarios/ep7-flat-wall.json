@@ -1,0 +1,20 @@
+{
+  "name": "m2f-ep7-flat-wall",
+  "table": 7,
+  "frames": 2,
+  "ball": {
+    "active": 1,
+    "x": 90,
+    "y": 76,
+    "xf": 0,
+    "yf": 0,
+    "vx": -300,
+    "vy": 0,
+    "layer": 0
+  },
+  "description": "Port-truncated M2f run. Pre-existing original-checked invariant: first contact frame 1 step 2, plain wall k=25, no kicker or flipper contact. This is not a new original-execution golden.",
+  "inputs": [],
+  "on_drain": "stop",
+  "serve_on_empty": false,
+  "mode": "physics"
+}

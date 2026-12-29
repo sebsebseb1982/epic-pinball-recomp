@@ -1,0 +1,52 @@
+name: Bug report
+description: Report a reproducible problem in the port
+title: "[bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not attach original game files, saves, extracted assets or REA/Ghidra output.
+        Search existing issues and read the documented known limits first.
+  - type: input
+    id: version
+    attributes:
+      label: Port version
+      description: Output of epic-pinball --version, or the source commit.
+      placeholder: 0.0.0
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Platform
+      description: OS/architecture; for PortMaster include device and firmware.
+      placeholder: Windows 11 x64, Linux x64, muOS on …
+    validations:
+      required: true
+  - type: input
+    id: edition
+    attributes:
+      label: Game data edition
+      description: Supported edition name and, if useful, SHA-256. Never upload the files.
+      placeholder: Complete Collection DOS v2.1 (1995)
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: Exact steps, table, rules, inputs and initial state.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Logs and other evidence
+      description: Relevant log excerpts. Screenshots/videos must not reveal personal save data.
