@@ -112,7 +112,8 @@ jobs:
       - name: Build the core and its tests with sanitizers
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo -DEPIC_SANITIZE=ON -DEPIC_BUILD_SDL=OFF
-          cmake --build build --parallel
+          # Make would start every compilation at once without a number.
+          cmake --build build --parallel "$(nproc)"
       - name: Run the tests
         run: ctest --test-dir build --output-on-failure --parallel 4
 
