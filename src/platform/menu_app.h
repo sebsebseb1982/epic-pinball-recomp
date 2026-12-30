@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <string>
 
 namespace epic::platform {
 
@@ -20,7 +21,10 @@ using TableRunner = std::function<TableResult(const ViewerOptions&, SdlDisplay&)
 // The original's menu in a window. Each table runs in the same window through run_table.
 // hiscore.pin and config.pin are kept in the directory of saves, first copied from the
 // user's HISCORE.PIN and CONFIG.PIN, which are only read.
-int run_menu_windowed(const ViewerOptions& options, const std::filesystem::path& saves,
-                      const TableRunner& run_table);
+// version and executable are those of this program, for its updates: only a release looks for
+// them. True when one was installed: the program must start again.
+bool run_menu_windowed(const ViewerOptions& options, const std::filesystem::path& saves,
+                       const TableRunner& run_table, const std::string& version,
+                       const std::filesystem::path& executable);
 
 } // namespace epic::platform

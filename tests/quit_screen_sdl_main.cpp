@@ -246,7 +246,7 @@ int main(const int argc, char* argv[]) {
                     empty.write("   \0\1\0\0\0", 8);
                 }
             }
-            Run(selected, {"--menu", "--data", data.string(), "--saves", saves.string()}, [&](Run& run) {
+            Run(selected, {"--menu", "--offline", "--data", data.string(), "--saves", saves.string()}, [&](Run& run) {
                 std::this_thread::sleep_for(500ms);
                 run.key(SDLK_ESCAPE); // The registration picture.
                 std::this_thread::sleep_for(1500ms);

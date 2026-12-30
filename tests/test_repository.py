@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FORBIDDEN_SUFFIXES = {".exe", ".dat", ".pin", ".psm", ".tfp", ".mus", ".npy", ".gpr", ".rep"}
 ORIGINAL_NAME = re.compile(r"^(?:PINBALL|EP\d+|ID\d+|SFX\d+|SONG\d+|MDRV\d+|HISCORE|CONFIG)\.(?:EXE|DAT|PIN|PSM|TFP|MUS|ZIP|PIF|INI|DOC)$", re.IGNORECASE)
 PERSISTENCE_NAME = re.compile(
-    r"^(?:settings|highscores)\.json(?:\.bad.*|\.lock|\.tmp-\d+)?$", re.IGNORECASE
+    r"^(?:(?:settings|highscores)\.json(?:\.bad.*|\.lock|\.tmp-\d+)?|updates\.cfg)$", re.IGNORECASE
 )
 
 
@@ -47,6 +47,7 @@ class RepositoryTests(unittest.TestCase):
             "conf/settings.json",
             "settings.json",
             "highscores.json",
+            "updates.cfg",
             "settings.json.lock",
             "highscores.json.lock",
             "saves/settings.json.bad.1",

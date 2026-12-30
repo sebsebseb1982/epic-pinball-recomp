@@ -4,8 +4,12 @@ project(epic_pinball_recomp VERSION 0.1.0 LANGUAGES C CXX)
 
 option(EPIC_BUILD_TESTS "Build synthetic and conditional real-data format/viewer/physics tests" ON)
 option(EPIC_BUILD_SDL "Build the SDL2 static viewer, physics sandboxes and partial EP1 M3a/M3b game" ON)
+option(EPIC_SANITIZE "Build this project's code with AddressSanitizer (plus UBSan outside MSVC)" OFF)
 option(EPIC_FETCH_SDL "Fetch the pinned SDL2 release when no system SDL2 is found" ON)
-set(EPIC_VERSION "${PROJECT_VERSION}" CACHE STRING "Version reported by epic-pinball --version")
+set(EPIC_VERSION "dev" CACHE STRING "Version of a release; any other text never looks for updates")
+if(EPIC_VERSION STREQUAL "")
+    set(EPIC_VERSION "dev")
+endif()
 set(EPIC_TEST_DATA_DIR "${CMAKE_CURRENT_SOURCE_DIR}/data" CACHE PATH "Default directory for optional real-data tests")
 set(EPIC_SDL2_STUB_LIB "" CACHE FILEPATH "Optional link-only SDL2 stub library (PortMaster)")
 set(EPIC_SDL2_HEADERS "" CACHE PATH "SDL2 headers matching EPIC_SDL2_STUB_LIB")
@@ -21,6 +25,19 @@ if(NOT MSVC)
     target_compile_options(epic_libopenmpt PRIVATE
         "-fmacro-prefix-map=${EPIC_LIBOPENMPT_SOURCE_DIR}=libopenmpt-0.8.11"
     )
+endif()
+
+# After libopenmpt: only this project's own code is checked.
+if(EPIC_SANITIZE)
+    if(MSVC)
+        add_compile_options(/fsanitize=address /Zi)
+        add_link_options(/INCREMENTAL:NO /DEBUG)
+        # libopenmpt is not instrumented: the two may not disagree on these annotations.
+        add_compile_definitions(_DISABLE_VECTOR_ANNOTATION _DISABLE_STRING_ANNOTATION _DISABLE_OPTIONAL_ANNOTATION)
+    else()
+        add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=all -g)
+        add_link_options(-fsanitize=address,undefined)
+    endif()
 endif()
 
 set(CMAKE_CXX_STANDARD 20)
@@ -143,6 +160,25 @@ target_include_directories(epic_viewer PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_compile_features(epic_viewer PUBLIC cxx_std_20)
 target_link_libraries(epic_viewer PUBLIC epic::game)
 
+# The updates of the port itself: the network and its files, without SDL.
+find_package(Threads REQUIRED)
+add_library(epic_update
+    src/update/archive.cpp
+    src/update/http_get.cpp
+    src/update/json.cpp
+    src/update/process.cpp
+    src/update/release.cpp
+    src/update/self_update.cpp
+    src/update/update_checker.cpp
+)
+add_library(epic::update ALIAS epic_update)
+target_include_directories(epic_update PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
+target_compile_features(epic_update PUBLIC cxx_std_20)
+target_link_libraries(epic_update PUBLIC epic::core Threads::Threads ${CMAKE_DL_LIBS})
+if(WIN32)
+    target_link_libraries(epic_update PRIVATE winhttp)
+endif()
+
 # EP1/EP2/limited-EP13 interactive/headless bounded-sandbox integration plus
 # the optional partial EP1 M3a/M3b game. This library has no SDL dependency; only
 # the windowed adapter and SDL key/button translation link SDL.
@@ -152,11 +188,12 @@ add_library(epic_play
     src/platform/launcher.cpp
     src/platform/play_input.cpp
     src/platform/play_sandbox.cpp
+    src/platform/updates.cpp
 )
 add_library(epic::play ALIAS epic_play)
 target_include_directories(epic_play PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_compile_features(epic_play PUBLIC cxx_std_20)
-target_link_libraries(epic_play PUBLIC epic::viewer epic::audio)
+target_link_libraries(epic_play PUBLIC epic::viewer epic::audio epic::update)
 
 add_executable(epic-data tools/native/epic_data.cpp)
 target_compile_features(epic-data PRIVATE cxx_std_20)
@@ -181,6 +218,7 @@ epic_enable_warnings(epic_ui)
 epic_enable_warnings(epic_game)
 epic_enable_warnings(epic_viewer)
 epic_enable_warnings(epic_play)
+epic_enable_warnings(epic_update)
 epic_enable_warnings(epic-data)
 epic_enable_warnings(epic-physics)
 
@@ -463,6 +501,7 @@ if(EPIC_BUILD_TESTS)
         tests/ep1_dmd_data_tests.cpp
         tests/launcher_tests.cpp
         tests/high_score_tests.cpp
+        tests/updates_tests.cpp
     )
     target_compile_features(epic-play-tests PRIVATE cxx_std_20)
     target_link_libraries(epic-play-tests PRIVATE epic::play)
@@ -473,6 +512,11 @@ if(EPIC_BUILD_TESTS)
     endif()
     epic_enable_warnings(epic-play-tests)
     add_test(NAME epic.play_unit COMMAND epic-play-tests)
+
+    add_executable(epic-update-tests tests/update_tests.cpp)
+    target_link_libraries(epic-update-tests PRIVATE epic::update)
+    epic_enable_warnings(epic-update-tests)
+    add_test(NAME epic.update COMMAND epic-update-tests)
 
     set(EPIC_AUDIO_TEST_SOURCES
         tests/test_main.cpp

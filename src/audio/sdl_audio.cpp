@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstring>
+#include <iostream>
 #include <limits>
 #include <stdexcept>
 #include <string>
@@ -106,6 +107,9 @@ void SdlSfxAudio::start() {
         audio_subsystem_initialized_ = false;
         throw std::runtime_error(message);
     }
+    const char* const driver = SDL_GetCurrentAudioDriver();
+    std::cout << "Sound: " << (driver != nullptr ? driver : "?") << ", " << obtained.freq << " Hz, "
+              << obtained.samples << " samples" << std::endl;
     SDL_PauseAudioDevice(device_, 0);
 }
 

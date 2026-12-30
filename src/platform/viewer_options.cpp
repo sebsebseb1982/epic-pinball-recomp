@@ -177,6 +177,9 @@ ViewerOptions parse_viewer_arguments(const int argc, char* argv[]) {
             once(argument);
             result.music_enabled = false;
             result.music_explicit = true;
+        } else if (argument == "--offline") {
+            once(argument);
+            result.offline = true;
         } else if (argument == "--fullscreen") {
             once(argument);
             result.fullscreen = true;
@@ -424,7 +427,7 @@ std::string viewer_help() {
         "epic-pinball RECOMP WIP - the original menu and its thirteen tables, custom launcher, static viewer, physics sandboxes\n\n"
         "Usage:\n"
         "  epic-pinball [--menu] [--data DIR] [--saves DIR] [--fullscreen] [--scale N]\n"
-        "               [--mute | --no-audio] [--no-music]   (the original's menu)\n"
+        "               [--mute | --no-audio] [--no-music] [--offline]   (the original's menu)\n"
         "  epic-pinball --data DIR --launcher [--table N] [--saves DIR] [--fullscreen] [--scale N]\n"
         "  epic-pinball --data DIR --viewer [--table N] [--fullscreen] [--scale N]\n"
         "  epic-pinball --data DIR --viewer --headless --frames N [--table N]\n"
@@ -453,6 +456,8 @@ std::string viewer_help() {
         "                   the default without another mode. The tables' options, volumes and high\n"
         "                   scores are kept as config.pin and hiscore.pin in the --saves directory;\n"
         "                   the first time they are copied from --data, which is never written.\n"
+        "  --offline        Never look for updates. Otherwise a release asks once, in its main\n"
+        "                   menu, whether it may ask GitHub for a newer one at each start.\n"
         "  --launcher       Run the custom M5a port launcher with 13 native names/previews,\n"
         "                   mode selection, options, persistent high scores and quit.\n"
         "                   This is NOT a reconstruction of the original PINBALL.EXE menu.\n"

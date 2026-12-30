@@ -5,10 +5,16 @@
 #include "core/menu_state.h"
 #include "core/persistence.h"
 #include "core/text_screen.h"
+#include "platform/frame_times.h"
 #include "platform/framebuffer.h"
 #include "platform/game_audio.h"
+#include "platform/launcher_sdl_input.h"
 #include "platform/menu_keys.h"
+#include "platform/updates.h"
 #include "ui/main_menu.h"
+#include "update/http_get.h"
+#include "update/release.h"
+#include "update/self_update.h"
 
 #include <algorithm>
 #include <chrono>
@@ -43,9 +49,11 @@ using Clock = std::chrono::steady_clock;
 
 constexpr const char* high_scores_name = "hiscore.pin";
 constexpr const char* config_name = "config.pin";
+constexpr const char* updates_name = "updates.cfg";
 constexpr std::uint32_t shown_height = 240; // The monitor stretched the 200 lines to 4:3.
 // 25.175 MHz over 800 dots and 449 lines: 70.086 retraces a second.
 constexpr std::chrono::nanoseconds retrace{800LL * 449 * 1000000 * 1000 / 25175000};
+constexpr unsigned quiet_retraces = 105; // A second and a half: the menu's texts are in place.
 constexpr std::int32_t sample_rate = 8000; // cs:3BE4, the same for each sound of the menu.
 
 AbgrFrame shown_frame(const ui::Picture& picture) {
@@ -116,22 +124,35 @@ private:
 class SdlMenuHost final : public ui::MenuHost {
 public:
     SdlMenuHost(const ViewerOptions& options, const core::DataDirectory& data, MenuFiles& files,
-                const TableRunner& run_table)
-        : options_(options), data_(data), files_(files), run_table_(run_table),
+                const TableRunner& run_table, Updates* const updates)
+        : options_(options), data_(data), files_(files), run_table_(run_table), updates_(updates),
           display_("Epic Pinball RECOMP", static_cast<std::uint32_t>(ui::screen_width), shown_height, options.scale,
                    options.fullscreen, options.smoke_test, options.linear_interpolation),
           audible_(options.audio_enabled) {}
 
     std::uint32_t presented() const noexcept { return presented_; }
     bool closed() const noexcept { return closed_; }
+    void log_times() const { times_.log("Menu"); }
+
+    void enter(const ui::MenuPlace place) {
+        place_ = place;
+        quiet_ = 0;
+    }
 
     bool refresh(const ui::Picture& picture) override {
         const auto due = next_ + retrace;
         const auto now = Clock::now();
         // A display slower than the original's loses pictures, not speed.
         if (options_.smoke_test || now < due || now - last_present_ > 3 * retrace) {
-            display_.present(shown_frame(picture), shown_height);
+            auto frame = shown_frame(picture);
+            if (updates_ != nullptr && place_ == ui::MenuPlace::main) {
+                if (const auto notice = updates_->notice(); !notice.empty()) {
+                    draw_update_notice(frame, notice);
+                }
+            }
+            display_.present(frame, shown_height);
             last_present_ = Clock::now();
+            times_.add(last_present_ - woken_);
             ++presented_;
         }
         if (options_.smoke_test) {
@@ -151,11 +172,23 @@ public:
                 if (event.key.repeat == 0) {
                     display_.toggle_fullscreen();
                 }
+            } else if (asks_for_updates(event)) {
+                updates_->show();
             } else {
+                quiet_ = 0;
                 keys_.handle(event);
             }
         }
+        if (updates_ != nullptr && !closed_) {
+            ++quiet_;
+            updates_->update(place_ == ui::MenuPlace::main && quiet_ >= quiet_retraces);
+            if (updates_->dialog()) {
+                show_dialogs(picture);
+            }
+            closed_ = closed_ || updates_->restarts();
+        }
         keys_.next_frame();
+        woken_ = Clock::now();
         return !closed_;
     }
 
@@ -232,7 +265,7 @@ public:
         const auto result = run_table_(child, display_);
         closed_ = closed_ || result.closed;
         keys_.reset();
-        next_ = Clock::now();
+        next_ = woken_ = Clock::now();
         return result.scores;
     }
 
@@ -244,16 +277,75 @@ public:
     }
 
 private:
+    // U, or Y on a controller: neither means anything in the original's main menu.
+    bool asks_for_updates(const SDL_Event& event) const {
+        return updates_ != nullptr && place_ == ui::MenuPlace::main &&
+               ((event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_u && event.key.repeat == 0) ||
+                (event.type == SDL_CONTROLLERBUTTONDOWN && event.cbutton.button == SDL_CONTROLLER_BUTTON_Y));
+    }
+
+    // Over the menu, which waits: its next retrace comes after the last answer.
+    void show_dialogs(const ui::Picture& picture) {
+        const auto menu = shown_frame(picture);
+        std::string title;
+        bool yes = false; // Nobody agrees by leaning on Enter.
+        while (updates_->dialog() && !closed_) {
+            if (title != updates_->dialog()->title) {
+                title = updates_->dialog()->title;
+                yes = false;
+            }
+            auto frame = menu;
+            draw_update_dialog(frame, *updates_->dialog(), yes);
+            display_.present(frame, shown_height);
+
+            SDL_Event event{};
+            while (updates_->dialog() && SDL_PollEvent(&event) != 0) {
+                std::optional<LauncherAction> action;
+                if (event.type == SDL_QUIT) {
+                    closed_ = true;
+                } else if (event.type == SDL_CONTROLLERDEVICEADDED) {
+                    display_.open_controller(event.cdevice.which);
+                } else if (event.type == SDL_KEYDOWN && event.key.repeat == 0) {
+                    if (event.key.keysym.sym == SDLK_F11) {
+                        display_.toggle_fullscreen();
+                    }
+                    action = launcher_action_for_key(event.key.keysym.sym);
+                } else if (event.type == SDL_CONTROLLERBUTTONDOWN) {
+                    action = launcher_action_for_button(event.cbutton.button);
+                }
+                if (!action) {
+                    continue;
+                }
+                switch (*action) {
+                case LauncherAction::accept:
+                case LauncherAction::start: updates_->answer(yes); break;
+                case LauncherAction::back: updates_->answer(false); break;
+                default: yes = !yes; break;
+                }
+            }
+            std::this_thread::sleep_for(retrace);
+            updates_->update(true);
+        }
+        keys_.reset();
+        next_ = Clock::now();
+        quiet_ = 0;
+    }
+
     const ViewerOptions& options_;
     const core::DataDirectory& data_;
     MenuFiles& files_;
     const TableRunner& run_table_;
+    Updates* updates_; // Null when this program does not look for updates.
     SdlDisplay display_;
     std::optional<audio::SdlSfxAudio> audio_; // Closed before the display ends SDL.
     MenuKeys keys_;
     bool audible_;
     bool closed_ = false;
     std::uint32_t presented_ = 0;
+    ui::MenuPlace place_ = ui::MenuPlace::registration;
+    unsigned quiet_ = 0; // Retraces since the last key, or since the menu came here.
+    FrameTimes times_;
+    Clock::time_point woken_ = Clock::now();
     Clock::time_point next_ = Clock::now();
     Clock::time_point last_present_{};
 };
@@ -283,18 +375,60 @@ void print_farewell(const core::DataDirectory& data) {
 #endif
 }
 
+void open_page(const std::string& url) {
+#if SDL_VERSION_ATLEAST(2, 0, 14)
+    if (SDL_OpenURL(url.c_str()) == 0) {
+        return;
+    }
+#endif
+    std::cout << "Page to open: " << url << std::endl;
+}
+
+// Removes what the last update left, then gets ready for the next one. Nothing is asked to the
+// network here.
+void prepare_updates(std::optional<Updates>& updates, const ViewerOptions& options, const fs::path& saves,
+                     const std::string& version, const fs::path& executable) {
+    const char* const suffix = update::platform_archive_suffix();
+    if (suffix == nullptr || executable.empty() || options.smoke_test) {
+        return;
+    }
+    if (update::clean_after_update(executable.parent_path()) != 0) {
+        std::cerr << "Some files of the previous version are still in use.\n";
+    }
+    if (options.offline || !update::parse_version(version)) {
+        return;
+    }
+    Updates::Setup setup;
+    setup.hooks.fetch = [](const std::string& url) { return update::http_get(url); };
+    setup.hooks.download = [](const std::string& url, const fs::path& file, const std::uint64_t size,
+                              const std::function<bool(std::uint64_t)>& progress) {
+        return update::http_download(url, file, size, progress);
+    };
+    setup.version = version;
+    setup.executable = executable;
+    setup.suffix = suffix;
+    setup.settings = saves / updates_name;
+    setup.open_page = open_page;
+    updates.emplace(std::move(setup));
+}
+
 } // namespace
 
-int run_menu_windowed(const ViewerOptions& options, const fs::path& saves, const TableRunner& run_table) {
+bool run_menu_windowed(const ViewerOptions& options, const fs::path& saves, const TableRunner& run_table,
+                       const std::string& version, const fs::path& executable) {
     const core::DataDirectory data(options.data);
     MenuFiles files(saves, data, options.data);
+    std::optional<Updates> updates;
+    prepare_updates(updates, options, saves, version, executable);
     bool closed = false;
     {
-        SdlMenuHost host(options, data, files, run_table);
+        SdlMenuHost host(options, data, files, run_table, updates ? &*updates : nullptr);
         ui::MainMenu menu(host, data, files.read(high_scores_name, core::MenuHighScores::file_size),
                           files.read(config_name, core::MenuConfig::file_size));
+        menu.on_place = [&host](const ui::MenuPlace place) { host.enter(place); };
         menu.run();
         closed = host.closed();
+        host.log_times();
         if (options.smoke_test) {
             if (host.presented() != options.frames) {
                 throw std::runtime_error("SDL menu smoke test was interrupted before the requested frame count");
@@ -306,7 +440,7 @@ int run_menu_windowed(const ViewerOptions& options, const fs::path& saves, const
     if (!closed) {
         print_farewell(data);
     }
-    return 0;
+    return updates && updates->restarts();
 }
 
 } // namespace epic::platform

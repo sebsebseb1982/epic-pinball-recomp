@@ -44,13 +44,13 @@ SdlDisplay::SdlDisplay(const std::string& title, const std::uint32_t width, cons
     if (!renderer_) {
         sdl_fail("SDL_CreateRenderer");
     }
-    SDL_RendererInfo info{};
-    if (SDL_GetRendererInfo(renderer_.get(), &info) == 0 && info.name != nullptr) {
-        std::cout << "SDL renderer: " << info.name << '\n';
-    }
+    log_display();
     make_texture();
     for (int index = 0; index < SDL_NumJoysticks() && !controller_; ++index) {
         open_controller(index);
+    }
+    if (!controller_) {
+        std::cout << "Controller: none (" << SDL_NumJoysticks() << " joysticks)" << std::endl;
     }
 }
 
@@ -92,6 +92,25 @@ void SdlDisplay::open_controller(const int index) {
         return;
     }
     controller_.reset(SDL_GameControllerOpen(index));
+    if (controller_) {
+        const char* const name = SDL_GameControllerName(controller_.get());
+        std::cout << "Controller: " << (name != nullptr ? name : "?") << std::endl;
+    }
+}
+
+// On a handheld, this log is all there is to understand a problem.
+void SdlDisplay::log_display() const {
+    SDL_version version{};
+    SDL_GetVersion(&version);
+    SDL_RendererInfo info{};
+    static_cast<void>(SDL_GetRendererInfo(renderer_.get(), &info));
+    int width = 0;
+    int height = 0;
+    static_cast<void>(SDL_GetRendererOutputSize(renderer_.get(), &width, &height));
+    const char* const driver = SDL_GetCurrentVideoDriver();
+    std::cout << "Display: SDL " << int{version.major} << '.' << int{version.minor} << '.' << int{version.patch}
+              << ", " << (driver != nullptr ? driver : "?") << ", " << (info.name != nullptr ? info.name : "?")
+              << ", " << width << 'x' << height << std::endl;
 }
 
 void SdlDisplay::resize_window(const std::uint32_t width, const std::uint32_t height) {

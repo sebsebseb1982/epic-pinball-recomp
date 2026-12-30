@@ -3,6 +3,7 @@
 
 #include "audio/sdl_audio.h"
 #include "core/persistence.h"
+#include "platform/frame_times.h"
 #include "platform/framebuffer.h"
 #include "platform/launcher.h"
 #include "platform/launcher_sdl_input.h"
@@ -14,6 +15,7 @@
 #include "platform/sdl_display.h"
 #include "platform/viewer.h"
 #include "platform/viewer_options.h"
+#include "update/process.h"
 
 #ifndef SDL_MAIN_HANDLED
 #define SDL_MAIN_HANDLED
@@ -33,7 +35,7 @@
 #include <utility>
 
 #ifndef EPIC_VERSION
-#define EPIC_VERSION "0.1.0"
+#define EPIC_VERSION "dev"
 #endif
 
 namespace epic::platform {
@@ -454,6 +456,7 @@ int run_play_windowed(const ViewerOptions& options, core::Persistence* persisten
     using Clock = std::chrono::steady_clock;
     auto previous = Clock::now();
     bool timing_reset = false;
+    FrameTimes times;
 
     const auto clear_inputs = [&]() {
         inputs.clear();
@@ -801,11 +804,13 @@ int run_play_windowed(const ViewerOptions& options, core::Persistence* persisten
                                                 options.presentation_enabled));
         }
         display.present(output);
+        times.add(Clock::now() - now);
         if (high_score.result()) {
             high_score_result_presented = true;
         }
         SDL_Delay(1);
     }
+    times.log("EP" + std::to_string(session->table()));
     if (sfx_audio) {
         sfx_audio->stop();
     }
@@ -967,6 +972,7 @@ int run_launcher_windowed(const ViewerOptions& options, core::Persistence& persi
 } // namespace
 
 int run_viewer_app(const int argc, char* argv[]) {
+    const auto executable = update::current_executable(); // Before an update renames it.
     auto options = parse_viewer_arguments(argc, argv);
     if (options.help) {
         std::cout << viewer_help();
@@ -1015,12 +1021,18 @@ int run_viewer_app(const int argc, char* argv[]) {
             constexpr unsigned readable_scale = 3;
             options.scale = std::max(options.scale, readable_scale);
         }
-        return run_menu_windowed(options, persistence->directory(),
-                                 [](const ViewerOptions& table, SdlDisplay& display) {
-                                     TableResult result;
-                                     static_cast<void>(run_play_windowed(table, nullptr, &display, &result));
-                                     return result;
-                                 });
+        const bool updated = run_menu_windowed(
+            options, persistence->directory(),
+            [](const ViewerOptions& table, SdlDisplay& display) {
+                TableResult result;
+                static_cast<void>(run_play_windowed(table, nullptr, &display, &result));
+                return result;
+            },
+            EPIC_VERSION, executable);
+        if (updated && !update::relaunch(executable, argc, argv)) {
+            std::cerr << "The update is installed: start the game again.\n";
+        }
+        return 0;
     }
     if (persistence && !options.headless && !scripted_game) {
         options = apply_saved_settings(std::move(options), persistence->settings());

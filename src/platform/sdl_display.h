@@ -42,6 +42,7 @@ private:
         ~Session();
     };
 
+    void log_display() const;
     void make_texture();
 
     Session session_;

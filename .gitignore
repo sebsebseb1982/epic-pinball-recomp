@@ -39,6 +39,7 @@ conf/
 screenshots/
 settings.json
 highscores.json
+updates.cfg
 settings.json.bad*
 highscores.json.bad*
 settings.json.lock

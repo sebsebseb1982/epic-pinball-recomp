@@ -29,6 +29,7 @@ struct ViewerOptions {
     bool music_explicit = false;
     bool presentation_explicit = false;
     bool saves_explicit = false;
+    bool offline = false; // Never looks for updates.
     bool viewer = false;
     bool menu = false;     // The original's menu, PINBALL.EXE.
     bool launcher = false; // M5a custom port launcher; never the original menu.
