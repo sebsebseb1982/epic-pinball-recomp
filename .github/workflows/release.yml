@@ -3,7 +3,10 @@ name: Release
 # Every push to master is analysed with Conventional Commits (.releaserc.json).
 # When a release is due, ci.yml tests and builds the deliverables, which are
 # then attached to a new vX.Y.Z GitHub release. See docs/RELEASING.md.
-# The initial real v0.0.0 tag is created manually, never by this workflow.
+#
+# Versions are counted from the v0.0.0 tag, pushed by hand on the first commit.
+# It cannot be created here: GITHUB_TOKEN may not push a tag on a commit whose
+# workflow files differ from those of master.
 
 on:
   push:
@@ -30,7 +33,17 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      # Without any tag, semantic-release would publish 1.0.0.
+      - id: baseline
+        name: Look for a version tag
+        run: |
+          if [ -n "$(git tag --list 'v*' --merged HEAD)" ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::No version tag: push v0.0.0 on the first commit to enable releases (docs/RELEASING.md)."
+          fi
       - id: semrel
+        if: steps.baseline.outputs.found == 'true'
         uses: cycjimmy/semantic-release-action@v4
         with:
           dry_run: true

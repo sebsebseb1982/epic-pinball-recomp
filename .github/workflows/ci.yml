@@ -71,7 +71,7 @@ jobs:
       - name: Build
         run: cmake --build build --config Release --parallel
       - name: Test
-        run: ctest --test-dir build -C Release --output-on-failure
+        run: ctest --test-dir build -C Release --output-on-failure --parallel 4
       - name: Package
         env:
           BIN: ${{ matrix.bin }}
@@ -104,6 +104,18 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+  sanitizers:
+    name: linux-x64 ASan/UBSan
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build the core and its tests with sanitizers
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo -DEPIC_SANITIZE=ON -DEPIC_BUILD_SDL=OFF
+          cmake --build build --parallel
+      - name: Run the tests
+        run: ctest --test-dir build --output-on-failure --parallel 4
+
   portmaster-aarch64:
     runs-on: ubuntu-22.04
     steps:
@@ -114,15 +126,19 @@ jobs:
       - name: Set version
         run: echo "VERSION=${INPUT_VERSION:-dev-${GITHUB_SHA::7}}" >> "$GITHUB_ENV"
       - run: python -m pip install -r tools/requirements-portmaster.txt
+      - name: Check the launcher syntax
+        run: bash -n "tools/portmaster/port/Epic Pinball.sh"
       - name: Cross-build
         run: python tools/portmaster/build.py --version "$VERSION"
       - name: Inspect ELF files
         run: |
           python tools/portmaster/inspect_elf.py build-portmaster/epic-pinball --require-sdl --require-stripped --output dist/epic-pinball-elf.json
           python tools/portmaster/inspect_elf.py build-portmaster/epic-data --require-stripped --output dist/epic-data-elf.json
-      - name: Package
+      - name: Package twice and compare
         run: |
           python tools/portmaster/package.py --allow-wip
+          python tools/portmaster/package.py --allow-wip --output dist-repro
+          cmp dist/epic-pinball-wip.zip dist-repro/epic-pinball-wip.zip
           mv dist/epic-pinball-wip.zip "dist/epic-pinball-${VERSION}-portmaster-aarch64.zip"
           rm -f dist/epic-pinball-wip.zip.sha256
       - name: Test
