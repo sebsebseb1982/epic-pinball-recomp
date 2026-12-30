@@ -7,6 +7,7 @@ CMakeLists.txt text eol=lf
 .githooks/* text eol=lf
 tools/portmaster/port/* text eol=lf
 licenses/* text eol=lf
+*.rc text eol=lf
 # After the rules above: pictures, archives and original binaries are never text
 *.png binary
 *.ico binary

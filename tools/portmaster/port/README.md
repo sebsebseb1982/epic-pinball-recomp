@@ -1,8 +1,8 @@
 # Epic Pinball for PortMaster — experimental
 
 This package is an AArch64 build of the native C++20/SDL2 reconstruction. It
-contains **no Epic Pinball executable, artwork, music, sound or table data**.
-The cover and screenshot are original artwork made for this port.
+contains **no Epic Pinball executable, music, sound or table data**, and no
+artwork apart from what is seen in the two captures of its cover and screenshot.
 
 ## Install
 
@@ -26,12 +26,33 @@ files the first time.
 | A | Enter | Plunger |
 | B | Back | |
 | L, R | Previous, next help page | Flippers |
-| X, Y | | Nudge |
+| X, Y | Y: updates (main menu) | Nudge |
 | Start | Enter | Quit: A for yes, B for no |
 | Back | Back | Pause |
 
 For the initials of a high score, Up and Down choose a letter, A goes to the next one, B rubs
 out and Start ends.
+
+## Updates
+
+If you agree, the game looks for a new version on GitHub when it starts, and can
+install it over Wi-Fi. This needs the libcurl of the system. `data/` and `conf/` are
+never touched, and the launcher `Epic Pinball.sh` is not updated. If the search
+fails, `log.txt` says why. To change your answer, press Y in the main menu or delete
+`conf/updates.cfg`. Updating has not been tried on a console yet.
+
+## Reporting a problem
+
+Send `ports/epic-pinball/log.txt`. It holds the version, the checks of the data
+files, the display, controller and sound found by SDL, and the time taken by the
+pictures of the menu and of each table.
+
+## Artwork
+
+`cover.png` and `screenshot.png` are made of captures of this port running with the
+original files; the pictures in them belong to the owners of the game. PortMaster
+copies them to the catalogue of muOS, which shows them in the list of ports.
+`tools/portmaster/make_art.py` builds the cover from the captures.
 
 ## Status
 

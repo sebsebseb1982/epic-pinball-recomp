@@ -107,7 +107,8 @@ work, especially the union of CD audio and the stereo fix.
    checksum from the same server detects corruption, not a malicious release.
 10. **Use original artwork with clear rights.** Do not copy reference icons or
     commercial captures. Any later gameplay screenshot exception must be
-    explicit in notices.
+    explicit in notices. That exception now exists: the PortMaster cover and
+    screenshot are captures of the port, listed in `THIRD_PARTY_NOTICES.md`.
 11. **Document what was not validated.** Linux play, gamepads, listening,
     other firmwares, network between machines and Wi-Fi updates are not proven
     by a successful cross-compile.
@@ -135,6 +136,6 @@ work, especially the union of CD audio and the stereo fix.
 The Epic Pinball repository keeps the useful structure: C++20/SDL2, layered
 sources, pinned analysis tools, synthetic and optional real-data tests,
 Windows/Linux/AArch64 builds, exact PortMaster allowlist, reproducible ZIPs,
-original WIP artwork, English player documentation and French technical notes.
+an original icon, English player documentation and French technical notes.
 It does not inherit the reference's game-specific code or its unverified
 claims.

@@ -38,6 +38,9 @@ else
   if ! chmod +x "$GAMEDIR/epic-pinball.aarch64" "$GAMEDIR/epic-data.aarch64"; then
     pm_message "Could not mark the Epic Pinball AArch64 executables as runnable."
     status=1
+  elif ! "$GAMEDIR/epic-pinball.aarch64" --version; then
+    pm_message "Epic Pinball does not start on this system. See ports/epic-pinball/log.txt."
+    status=1
   elif ! "$GAMEDIR/epic-data.aarch64" --check-data "$GAMEDIR/data"; then
     pm_message "Copy your own complete, supported Epic Pinball files to ports/epic-pinball/data. See log.txt."
     status=1
