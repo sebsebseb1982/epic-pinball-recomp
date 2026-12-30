@@ -149,7 +149,7 @@ int main(const int argc, char* argv[]) {
         return 77;
     }
     SDL_SetMainReady();
-    SDL_SetHint(SDL_HINT_VIDEODRIVER, "dummy");
+    SDL_SetHint("SDL_VIDEODRIVER", "dummy"); // SDL_HINT_VIDEODRIVER only exists since SDL 2.0.22.
     try {
         epic::test::synthetic::TempDirectory temporary;
         const auto options = [&](const std::vector<std::string>& extra = {}) {
