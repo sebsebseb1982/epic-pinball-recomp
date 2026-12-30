@@ -29,6 +29,7 @@ files the first time.
 | X, Y | Y: updates (main menu) | Nudge |
 | Start | Enter | Quit: A for yes, B for no |
 | Back | Back | Pause |
+| M + Start, or Back + Start | Leave the game | Leave the game |
 
 For the initials of a high score, Up and Down choose a letter, A goes to the next one, B rubs
 out and Start ends.
