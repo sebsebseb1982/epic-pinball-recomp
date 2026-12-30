@@ -715,7 +715,7 @@ if(EPIC_BUILD_TESTS)
             _CRT_SECURE_NO_WARNINGS
         )
         epic_enable_warnings(epic-quit-screen-tests)
-        foreach(case keyboard controller simple demo intro score menu)
+        foreach(case keyboard controller hotkey simple demo intro score menu)
             add_test(NAME epic.quit_screen_${case}
                 COMMAND epic-quit-screen-tests --data "${EPIC_TEST_DATA_DIR}" --case ${case})
             set_tests_properties(epic.quit_screen_${case} PROPERTIES

@@ -1,5 +1,7 @@
 #include "platform/sdl_display.h"
 
+#include "platform/exit_hotkey.h"
+
 #include <iostream>
 #include <limits>
 #include <stdexcept>
@@ -129,6 +131,7 @@ SdlDisplay::Session::Session() {
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER) != 0) {
         sdl_fail("SDL_Init");
     }
+    watch_exit_hotkey();
 }
 
 SdlDisplay::Session::~Session() {

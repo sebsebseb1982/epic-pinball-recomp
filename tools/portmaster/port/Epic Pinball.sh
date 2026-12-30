@@ -45,9 +45,6 @@ else
     pm_message "Copy your own complete, supported Epic Pinball files to ports/epic-pinball/data. See log.txt."
     status=1
   else
-    # Only the exit hotkey of the system (M + Start on muOS): the game reads the
-    # controller itself. Never add -c: gptokeyb would then also type keys.
-    $GPTOKEYB "epic-pinball.aarch64" &
     # Its status means nothing: on muOS it is often 1 although all is well.
     pm_platform_helper "$GAMEDIR/epic-pinball.aarch64"
     "$GAMEDIR/epic-pinball.aarch64" --data "$GAMEDIR/data" --saves "$CONFDIR" --fullscreen

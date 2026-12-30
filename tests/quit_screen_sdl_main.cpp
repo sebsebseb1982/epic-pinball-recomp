@@ -97,6 +97,10 @@ public:
         push_key(value, false);
         hold(60ms);
     }
+    void hold_button(const Uint8 value) {
+        push_button(value, true);
+        hold(60ms);
+    }
     void button(const Uint8 value) {
         push_button(value, true);
         hold(60ms);
@@ -139,7 +143,7 @@ private:
 
 int main(const int argc, char* argv[]) {
     if (argc != 5 || std::string(argv[1]) != "--data" || std::string(argv[3]) != "--case") {
-        std::cerr << "Usage: quit-screen-tests --data DIR --case keyboard|controller|simple|demo|intro|score|menu\n";
+        std::cerr << "Usage: quit-screen-tests --data DIR --case keyboard|controller|hotkey|simple|demo|intro|score|menu\n";
         return 2;
     }
     const fs::path data(argv[2]);
@@ -189,6 +193,22 @@ int main(const int argc, char* argv[]) {
                 run.button(SDL_CONTROLLER_BUTTON_START);
                 run.button(SDL_CONTROLLER_BUTTON_A);
                 run.closes("on Start then A");
+            });
+        } else if (selected == "hotkey") {
+            Run(selected, options(), [](Run& run) {
+                run.button(SDL_CONTROLLER_BUTTON_GUIDE);
+                run.button(SDL_CONTROLLER_BUTTON_START); // One after the other: only the question.
+                run.button(SDL_CONTROLLER_BUTTON_B);
+                run.still_running("on Guide then Start");
+                run.hold_button(SDL_CONTROLLER_BUTTON_GUIDE);
+                run.hold_button(SDL_CONTROLLER_BUTTON_START);
+                run.closes("on Guide + Start");
+            });
+            Run("hotkey in the menu", {"--menu", "--offline", "--data", data.string(), "--saves", (temporary.path() / "saves").string()}, [](Run& run) {
+                std::this_thread::sleep_for(500ms);
+                run.hold_button(SDL_CONTROLLER_BUTTON_GUIDE);
+                run.hold_button(SDL_CONTROLLER_BUTTON_START);
+                run.closes("on Guide + Start in the menu");
             });
         } else if (selected == "simple") {
             Run(selected, options({"--legacy-ball-cycle"}), [](Run& run) {
