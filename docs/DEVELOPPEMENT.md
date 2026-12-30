@@ -62,6 +62,20 @@ src/platform  fenêtre, entrées, audio, HTTP et processus SDL/OS
   `GameOptions::returns_to_menu` lui fait terminer son fondu, puis quitter.
 - Sans mode, `epic-pinball` lance ce menu, y compris dans le script PortMaster.
 
+## S21 — mises à jour, journal et version
+
+- `src/update` ne connaît ni SDL ni l’interface : requêtes HTTPS (WinHTTP, ou libcurl chargée à
+  l’exécution), lecture de la réponse de GitHub, archives ZIP et TAR.GZ, installation
+  transactionnelle (`.update/`, `.old`), relance. `src/platform/updates.*` pose les questions ;
+  `menu_app.cpp` les montre au-dessus du menu principal seulement.
+- Rien ne part sur le réseau avant l’accord du joueur, gardé dans `updates.cfg` du dossier
+  `--saves`. Les tests n’utilisent jamais le réseau (`tests/make_update_fixtures.py` écrit leurs
+  archives).
+- La sortie d’erreur (`log.txt` sur console) donne l’écran, la manette, le son et la durée des
+  images (`frame_times.h`).
+- Le code doit compiler avec **GCC 11 et SDL 2.0.20** (Ubuntu 22.04) : pas de constante SDL plus
+  récente.
+
 ## M5a — launcher custom et persistance
 
 - `src/platform/launcher.*` contient le modèle de menu, les modes réellement
@@ -101,7 +115,11 @@ l’inspection ELF et le package à allowlist exacte.
 - `EPIC_BUILD_TESTS` : tests natifs et CTest ;
 - `EPIC_BUILD_SDL` : application graphique, sinon core/outils seuls ;
 - `EPIC_FETCH_SDL` : téléchargement de SDL2 épinglé si le système ne le fournit pas ;
-- `EPIC_VERSION` : version affichée par `--version` ;
+- `EPIC_SANITIZE` : AddressSanitizer (et UBSan hors MSVC) sur le code du projet, pas sur
+  libopenmpt. Avec MSVC x64, il faut le composant « AddressSanitizer » de Visual Studio ; à défaut,
+  `-A Win32` peut suffire ;
+- `EPIC_VERSION` : version affichée par `--version`, `dev` par défaut. Seul un vrai numéro de
+  version fait chercher des mises à jour ;
 - `EPIC_SDL2_STUB_LIB` et `EPIC_SDL2_HEADERS` : link stub AArch64 PortMaster.
 
 Le code classique utilise des entiers et une sémantique 16-bit explicite.
@@ -130,7 +148,7 @@ d’éviter des trajectoires différentes par contraction FMA sur ARM.
 7. **M5a — application persistante.** Launcher custom, options, high scores et
    saves hors de `data/` ; ce n’est pas le menu original.
 8. **M5 — distribution.** Packages desktop/AArch64, validations réelles,
-   puis seulement enhancements et éventuel self-update transactionnel.
+   puis seulement enhancements. Le self-update transactionnel est écrit (S21).
 
 ## Commandes
 

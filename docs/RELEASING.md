@@ -9,13 +9,24 @@ breaking changes to a major increment is a deliberate 1.0 policy change.
 
 A real remote `v0.0.0` tag is required before semantic-release can calculate
 later versions. Do not create or push tags/releases unless the maintainer has
-asked for that publication. A push containing a release-producing commit can
+asked for that publication. Without any version tag semantic-release would
+start at `1.0.0`: `release.yml` therefore stops with a warning. It cannot create
+the tag itself, because `GITHUB_TOKEN` may not push a tag on a commit whose
+workflow files differ from those of `master`. The maintainer does it once, on the
+first commit:
+
+```sh
+git tag v0.0.0 a67b9ec
+git push origin v0.0.0
+```
+
+From then on, a push containing a release-producing commit can
 publish both a tag and player-visible artifacts; announce it first.
 
 ## Artifact names
 
 The following names are a shared contract between CMake, CI, packaging,
-documentation, tests and any future updater:
+documentation, tests and the updater (`src/update/self_update.h`):
 
 ```text
 epic-pinball-X.Y.Z-windows-x64.zip
@@ -38,9 +49,11 @@ refused.
 
 - Windows x64: Visual Studio 2022, static pinned SDL2, CTest and ZIP.
 - Linux x64: GCC/Ninja, system SDL2, CTest and tar.gz.
+- Linux x64 with AddressSanitizer and UBSan (`EPIC_SANITIZE=ON`), without SDL:
+  the core and its synthetic tests. libopenmpt itself is not instrumented.
 - PortMaster AArch64: pinned Zig target `aarch64-linux-gnu.2.28`, SDL 2.0.12
-  headers and a link-only stub, ELF inspection, reproducible ZIP and launcher
-  syntax check. The stub and original data never enter the package.
+  headers and a link-only stub, ELF inspection, launcher syntax check, and a
+  package built twice and compared. The stub and original data never enter the package.
 
 CI has no commercial data. Real-data tests must skip cleanly there and run
 locally before release when a legal copy is available. A cross-compile is not
@@ -56,9 +69,16 @@ not represent a local WIP ZIP as accepted by PortMaster.
 
 ## Updates
 
-No self-update is claimed until its implementation and tests exist. A future
-updater must obtain consent before network access, support `--offline`,
-validate archive hashes and safe paths, stage changes transactionally,
-preserve `data/` and `conf/`, roll back on failure and remain compatible with
-the external launcher. Checksums detect accidental corruption; they are not a
+The program updates itself from the published files (`src/update/`, dialogs in
+`src/platform/updates.*`). It asks before its first network access and again before
+installing, supports `--offline`, checks the SHA-256 of the archive and the paths
+inside it, stages the new files in `.update/`, keeps the replaced ones until the
+next start and rolls back on failure. `data/` and `conf/` are never touched.
+
+So keep the names and layouts above, the names of the executables and `SHA256SUMS`.
+The PortMaster launcher is outside the replaced directory: a new version must still
+run with an older launcher. A build whose `EPIC_VERSION` is not a version number
+(`dev` by default, `dev-<commit>` in CI) never looks for updates.
+
+Checksums detect accidental corruption; they are not a
 signature against a compromised release account.

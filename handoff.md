@@ -41,6 +41,8 @@ Reconstruire **Epic Pinball (DOS, 1993)** en **C++20/SDL2** pour Windows, Linux 
 
 - **S20** : couleurs tournantes d’EP8 fausses jusqu’à la première bille perdue. L’anneau (`ds:5138`) est dans la palette de travail des fondus ; il suit maintenant leurs passes (`palette_raised`, `palette_dimmed`). Release 58/58 et sans SDL 37/37 ; Debug, AArch64 et paquet non refaits.
 
+- **S21** : idées reprises des commits de The Incredible Machine. Mise à jour intégrée (`src/update`, `src/platform/updates.*`, accord demandé, `--offline`), version `dev` par défaut, journal écran/manette/son/durée des images, jaquette et capture PortMaster faites avec le port, job CI ASan/UBSan, paquet construit deux fois en CI, arrêt de `release.yml` sans tag `v*`. Corrige aussi les deux échecs de la CI (constante SDL 2.0.22 ; images comparées octet par octet). **Le tag `v0.0.0` reste à pousser par le mainteneur** pour activer les versions (`docs/RELEASING.md`). Détails dans `docs/VALIDATION.md`, section S21.
+
 - **Suite** : essais par une personne (clavier, manette, son, console), puis les écarts qu’elle relèvera. Une option de correction des bugs originaux n’est à écrire que sur demande.
 
 - **Objectif donné par l’utilisateur (29 décembre 2026)** : enchaîner les tranches jusqu’au jeu complet, sans demander entre chaque. Commit et push restent sur demande explicite.

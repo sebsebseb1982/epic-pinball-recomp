@@ -1226,6 +1226,41 @@ no complete VGA/audio fidelity claim, and no human, Linux desktop, QEMU or physi
 PortMaster validation. Existing production effect-1 animation remains an
 approximation and production effects 3/8 remain unsupported.
 
+## S21 updates, log, captures and CI
+
+Taken from the commits of *The Incredible Machine — RECOMP*: built-in updates, the `dev` version,
+the log of display, controller, sound and picture times, the PortMaster cover and screenshot made
+from the port, the sanitizer job and the version tag guard of `release.yml`.
+
+**The two CI failures of the first push.** Both were reproduced or explained without a Linux machine:
+
+- *linux-x64, build*: `tests/quit_screen_sdl_main.cpp` used `SDL_HINT_VIDEODRIVER`, which exists since
+  SDL 2.0.22; Ubuntu 22.04 has 2.0.20. Every source was compiled with Zig's Clang against the
+  headers of Ubuntu's own packages (libstdc++ 11.4, glibc 2.35, SDL 2.0.20): this was the only error,
+  and there is none left. This is not a run on Linux;
+- *Python tests*: `test_artwork.py` compared compressed PNG and ICO files. Pillow uses zlib-ng, whose
+  output depends on the processor. The log of the job is not public, so this cause is **deduced**: no
+  other Python test depends on the platform. Pixels are compared now.
+
+Results on Windows, with the real data: Release **59/59** CTest, no-SDL **38/38**, Python **32/32**.
+AddressSanitizer (MSVC, 32-bit, no SDL) **38/38**. UBSan (GCC 11.4 for Windows, trapping): no
+undefined behaviour; 37/38, because that library cannot create the symbolic links of three
+persistence tests, as before these changes.
+
+AArch64: `epic-pinball` **3,348,712 bytes**, SHA-256
+`861cd5a155b56c29989a90dc1329c76ef61bdafbb8bfa4ebefd2819e38f4da24`, maximum glibc 2.27;
+`epic-data` **533,784 bytes**, SHA-256
+`3689d649347ed05fdb494867208e78014bff67b150bbc4da1ae0ba0e1d5db10b`, maximum glibc 2.17. The ELF
+inspection passed; `libdl.so.2` and `libpthread.so.0` are now needed. Two packages were
+byte-identical: **2,148,670 bytes**, 27 files + 4 directories, SHA-256
+`f16ade27ddb13911f09b88822304abab73e22932cce4f232435bf0b04659450c`.
+
+Updates: the tests replace the network by canned answers and install a small archive over a stand-in
+program. By hand, the Windows download code fetched the published Windows archive of *The Incredible
+Machine* (1,019,531 bytes, intact), and the dialogs were looked at over the real menu picture.
+**Not done**: a real update of this program from one release to the next (there is no release yet),
+libcurl on Linux or on a console, any run on Linux or on a console, a Debug build.
+
 ## S20 Enigma's colours before the first lost ball
 
 A person saw wrong colours on EP8 from the start, right again after the first lost ball. It was a

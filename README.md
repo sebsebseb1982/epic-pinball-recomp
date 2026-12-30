@@ -5,27 +5,51 @@ Epic MegaGames, DOS, 1993), intended for Windows, Linux and PortMaster AArch64
 handhelds. The original programs are studied statically with REA/Ghidra and
 are read as data; they are never executed by the port.
 
-> **Current status: formats, static 13-table viewer, 13 data loaders,
-> EP1/EP2/EP13 physics sandboxes, EP7 headless flat-wall M2f, partial EP1
-> rules/presentation through M3k and S1a/S1b/S2/S3a/S3b, bounded F5
-> entry/timer-35/eject, and a strict dot-matrix kernel, on by default,
-> with the F5 timer-65 hint, awards and mode-2 jackpot, and the right-hole
-> two- and three-ball multiballs and F9 ramp objectives, with their clock and jackpots,
-> then the original ball end and end of game, for one to four players taking turns, and
-> the pause and quit screens, the introduction, the demo and the option keys.
-> `--game` also runs the rules of EP2 to EP13, and the original menu starts them all.
-> Nobody has compared it with the original running yet.** Dot-matrix effect 4, which no table uses,
-> remains unimplemented. M4b1/M4b2 (offline and real-time PSM audio)
-> are implemented and validated with dummy callbacks; AArch64 packaging and
-> licenses are reproduced and verified. M5a (custom launcher, options and
-> persistent high scores) is implemented and covered by synthetic/dummy tests;
-> three Windows symlink cases are explicitly skipped. Tables without validated
-> capabilities remain inspection-only (`data_only`), and full table rules remain
-> unimplemented. See `docs/VALIDATION.md` and `docs/DEVELOPPEMENT.md`.
+> **Status: alpha, for the curious.** The original menu, its options, high scores and help,
+> and the thirteen tables with their rules, sounds and music are reconstructed from the DOS
+> programs. **Nobody has compared it with the original running yet**, no complete game by a person
+> has been recorded, and the PortMaster package has never been tried on a console. What was
+> checked, and how, is in `docs/VALIDATION.md`; the bugs of the original that the port keeps on
+> purpose are in `docs/BUGS_ORIGINAUX.md`.
 
 This repository contains **no original game files**. You need your own legal
 copy of a supported edition. Original executables, extracted assets, saves and
 REA/Ghidra output must never be committed or attached to issues.
+
+## Playing
+
+1. Download the latest version from the
+   [Releases](https://github.com/sebsebseb1982/epic-pinball-recomp/releases) page, or
+   [build it from source](#building-from-source) while there is none:
+   - Windows: `epic-pinball-X.Y.Z-windows-x64.zip`; SDL2 is built into the executable. It
+     requires the *Visual C++ Redistributable* 2015-2022 x64;
+   - Linux: `epic-pinball-X.Y.Z-linux-x64.tar.gz`; requires SDL2
+     (`sudo apt install libsdl2-2.0-0`, or your distribution's equivalent);
+   - AArch64 handhelds (PortMaster): `epic-pinball-X.Y.Z-portmaster-aarch64.zip`; see
+     [its guide](tools/portmaster/port/README.md), which replaces the next steps.
+2. Copy the files of your own copy of the game into `data/`. Name case is ignored.
+3. Run `epic-pinball --data data`.
+
+| On a table | Keyboard | Controller |
+| --- | --- | --- |
+| Flippers | Shift, or Left and Right | L, R |
+| Plunger | Ctrl or Space | A |
+| Nudge | Z or `,`, `/` | X, Y |
+| Look around while the ball waits | Up, Down | D-pad |
+| Pause | P | Back |
+| Quit | Esc or Q, then Y or N | Start, then A or B |
+| Full screen | F11 | |
+
+The menu's keys are [below](#the-original-menu-s18).
+
+### Updates
+
+A released version asks once, in its main menu, whether it may look for a newer one at each
+start. If you agree, it asks GitHub for the latest release, and offers to install it and start
+again. It sends nothing about you, checks the SHA-256 of the file and never touches `data/` nor
+your scores. Press U (Y on a controller) in the main menu to change your answer or to look again;
+`--offline` never looks. On Linux this needs libcurl, which most distributions have. Builds from
+source never look for updates.
 
 ## Supported version
 
@@ -576,8 +600,8 @@ This package adds bounded F5 entry/timer-35/eject only; timer-65 awards/hints
 remain refused and the semantic decoder is absent.
 See `tools/portmaster/port/README.md`. The package is explicitly experimental:
 no full console trial has been reported, and no official PortMaster acceptance
-is claimed. Its current cover and screenshot are original placeholders, not
-gameplay captures.
+is claimed. Its cover and screenshot are captures of the port; see
+`THIRD_PARTY_NOTICES.md`.
 
 The historical S4b1 cross-build and ELF inspection passed. `epic-pinball` was
 **2,840,632 bytes**, SHA-256
